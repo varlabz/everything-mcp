@@ -158,6 +158,27 @@ const EXAMPLE_COMPLETIONS = {
 };
 
 export const createServer = () => {
+  // Get tool configuration from global scope (set by index.ts)
+  const toolConfig = (global as any).mcpToolConfig as {
+    echo?: boolean;
+    add?: boolean;
+    longRunningOperation?: boolean;
+    printEnv?: boolean;
+    sampleLLM?: boolean;
+    getTinyImage?: boolean;
+    annotatedMessage?: boolean;
+    getResourceReference?: boolean;
+    elicitation?: boolean;
+    getResourceLinks?: boolean;
+    structuredContent?: boolean;
+    listRoots?: boolean;
+  } | null;
+
+  const isToolEnabled = (toolName: string): boolean => {
+    if (!toolConfig) return true; // All tools enabled if no config
+    return toolConfig[toolName as keyof typeof toolConfig] || false;
+  };
+
   const server = new Server(
     {
       name: "example-servers/everything",
@@ -477,76 +498,111 @@ export const createServer = () => {
   });
 
   server.setRequestHandler(ListToolsRequestSchema, async () => {
-    const tools: Tool[] = [
-      {
+    const tools: Tool[] = [];
+    
+    if (isToolEnabled('echo')) {
+      tools.push({
         name: ToolName.ECHO,
         description: "Echoes back the input",
         inputSchema: zodToJsonSchema(EchoSchema) as ToolInput,
-      },
-      {
+      });
+    }
+    
+    if (isToolEnabled('add')) {
+      tools.push({
         name: ToolName.ADD,
         description: "Adds two numbers",
         inputSchema: zodToJsonSchema(AddSchema) as ToolInput,
-      },
-      {
+      });
+    }
+    
+    if (isToolEnabled('longRunningOperation')) {
+      tools.push({
         name: ToolName.LONG_RUNNING_OPERATION,
         description:
           "Demonstrates a long running operation with progress updates",
         inputSchema: zodToJsonSchema(LongRunningOperationSchema) as ToolInput,
-      },
-      {
+      });
+    }
+    
+    if (isToolEnabled('printEnv')) {
+      tools.push({
         name: ToolName.PRINT_ENV,
         description:
           "Prints all environment variables, helpful for debugging MCP server configuration",
         inputSchema: zodToJsonSchema(PrintEnvSchema) as ToolInput,
-      },
-      {
+      });
+    }
+    
+    if (isToolEnabled('sampleLLM')) {
+      tools.push({
         name: ToolName.SAMPLE_LLM,
         description: "Samples from an LLM using MCP's sampling feature",
         inputSchema: zodToJsonSchema(SampleLLMSchema) as ToolInput,
-      },
-      {
+      });
+    }
+    
+    if (isToolEnabled('getTinyImage')) {
+      tools.push({
         name: ToolName.GET_TINY_IMAGE,
         description: "Returns the MCP_TINY_IMAGE",
         inputSchema: zodToJsonSchema(GetTinyImageSchema) as ToolInput,
-      },
-      {
+      });
+    }
+    
+    if (isToolEnabled('annotatedMessage')) {
+      tools.push({
         name: ToolName.ANNOTATED_MESSAGE,
         description:
           "Demonstrates how annotations can be used to provide metadata about content",
         inputSchema: zodToJsonSchema(AnnotatedMessageSchema) as ToolInput,
-      },
-      {
+      });
+    }
+    
+    if (isToolEnabled('getResourceReference')) {
+      tools.push({
         name: ToolName.GET_RESOURCE_REFERENCE,
         description:
           "Returns a resource reference that can be used by MCP clients",
         inputSchema: zodToJsonSchema(GetResourceReferenceSchema) as ToolInput,
-      },
-      {
+      });
+    }
+    
+    if (isToolEnabled('getResourceLinks')) {
+      tools.push({
         name: ToolName.GET_RESOURCE_LINKS,
         description:
           "Returns multiple resource links that reference different types of resources",
         inputSchema: zodToJsonSchema(GetResourceLinksSchema) as ToolInput,
-      },
-      {
+      });
+    }
+    
+    if (isToolEnabled('structuredContent')) {
+      tools.push({
         name: ToolName.STRUCTURED_CONTENT,
         description:
           "Returns structured content along with an output schema for client data validation",
         inputSchema: zodToJsonSchema(StructuredContentSchema.input) as ToolInput,
         outputSchema: zodToJsonSchema(StructuredContentSchema.output) as ToolOutput,
-      },
-    ];
-    if (clientCapabilities!.roots) tools.push ({
+      });
+    }
+    
+    if (clientCapabilities!.roots && isToolEnabled('listRoots')) {
+      tools.push({
         name: ToolName.LIST_ROOTS,
         description:
             "Lists the current MCP roots provided by the client. Demonstrates the roots protocol capability even though this server doesn't access files.",
         inputSchema: zodToJsonSchema(ListRootsSchema) as ToolInput,
-    });
-    if (clientCapabilities!.elicitation) tools.push ({
+      });
+    }
+    
+    if (clientCapabilities!.elicitation && isToolEnabled('elicitation')) {
+      tools.push({
         name: ToolName.ELICITATION,
         description: "Demonstrates the Elicitation feature by asking the user to provide information about their favorite color, number, and pets.",
         inputSchema: zodToJsonSchema(ElicitationSchema) as ToolInput,
-    });
+      });
+    }
 
     return { tools };
   });
